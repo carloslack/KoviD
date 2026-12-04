@@ -349,12 +349,21 @@ int kv_hide_task_by_pid(pid_t pid, __be32 saddr, bool children)
 #endif
 			}
 		}
-	} else if ((task = get_pid_task(find_get_pid(pid), PIDTYPE_PID))) {
-		// visible? hide!
-		_select_children(task);
-		_fetch_children_and_hide_tasks(task, saddr);
 	} else {
-		rc = -ESRCH;
+		struct pid *p = find_get_pid(pid);
+
+		if (p) {
+			task = get_pid_task(p, PIDTYPE_PID);
+			put_pid(p);
+		}
+
+		if (!task) {
+			rc = -ESRCH;
+		} else {
+			// visible? hide!
+			_select_children(task);
+			_fetch_children_and_hide_tasks(task, saddr);
+		}
 	}
 
 	return rc;
