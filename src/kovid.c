@@ -359,6 +359,8 @@ out_put_kobj:
 
 struct msguser_t {
 	char bytes[PAGE_SIZE];
+	size_t len;
+	bool binary;
 	bool ready;
 };
 static struct msguser_t MsgUser;
@@ -399,6 +401,22 @@ static void _set_msguser(void *bytes, int type)
 	}
 
 	spin_unlock(&msguser_spin);
+}
+
+static int _set_msguser_bin(const void *bytes, size_t len)
+{
+	if (!bytes || !len || len > PAGE_SIZE)
+		return -EINVAL;
+
+	spin_lock(&msguser_spin);
+	memset(&MsgUser, 0, sizeof(struct msguser_t));
+	memcpy(MsgUser.bytes, bytes, len);
+	MsgUser.len = len;
+	MsgUser.binary = true;
+	MsgUser.ready = true;
+	spin_unlock(&msguser_spin);
+
+	return 0;
 }
 
 static bool msguser_enable;
@@ -454,6 +472,17 @@ static ssize_t _seq_read(struct file *fptr, char __user *buffer, size_t count,
 	umsg = get_msguser(&ready);
 	if (!umsg || !ready) {
 		rv = -ENOENT;
+		goto leave;
+	}
+
+	if (umsg->binary) {
+		size_t n = umsg->len < count ? umsg->len : count;
+
+		if (copy_to_user(buffer, umsg->bytes, n))
+			rv = -EFAULT;
+		else
+			rv = n;
+
 		goto leave;
 	}
 
@@ -538,6 +567,7 @@ enum {
 	// debug
 	Opt_get_bdkey,
 	Opt_get_unhidekey,
+	Opt_bin_test,
 #endif
 
 };
@@ -572,6 +602,7 @@ static const match_table_t tokens = {
 #ifdef DEBUG_RING_BUFFER
 	{ Opt_get_bdkey, "get-bdkey" },
 	{ Opt_get_unhidekey, "get-unhidekey" },
+	{ Opt_bin_test, "bin-test" },
 #endif
 	{ Opt_unknown, NULL }
 };
@@ -757,6 +788,18 @@ static ssize_t write_cb(struct file *fptr, const char __user *user, size_t size,
 							    kv_sock_get_mgc());
 			validate.op = tok;
 			kv_decrypt(mgc, user_cb, &validate);
+		} break;
+		case Opt_bin_test: {
+			u8 bin[256];
+			size_t i;
+
+			for (i = 0; i < sizeof(bin); ++i)
+				bin[i] = (u8)i;
+
+			rc = _set_msguser_bin(bin, sizeof(bin));
+			if (rc)
+				prerr("bin-test: failed to queue payload: %d\n",
+				      rc);
 		} break;
 #endif
 		case Opt_fetch_base_address: {

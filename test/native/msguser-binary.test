@@ -1,0 +1,32 @@
+# REQUIRES: DEBUG_ONLY
+# REQUIRES: NATIVE_TESTS
+#
+# RUN: bash %s > %t.log
+# RUN: FileCheck-18 --input-file=%t.log %s
+#
+
+# CHECK: binary payload matches
+
+sudo insmod ../../../build/kovid.ko
+sudo bash -c "rm -f 3"  # Toggle proc interface
+
+out=$(mktemp)
+expected=$(mktemp)
+trap 'rm -f "$out" "$expected"' EXIT
+
+echo bin-test > /proc/myprocname
+cat /proc/myprocname > "$out"
+
+for i in {0..255}; do
+	printf "\\$(printf '%03o' "$i")"
+done > "$expected"
+
+if cmp -s "$expected" "$out"; then
+	echo "binary payload matches"
+else
+	echo "binary payload mismatch"
+	echo "expected: $(od -An -tx1 -v "$expected")"
+	echo "got:      $(od -An -tx1 -v "$out")"
+fi
+
+sudo rmmod kovid
