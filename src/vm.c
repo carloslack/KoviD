@@ -14,13 +14,22 @@ unsigned long kv_get_elf_vm_start(pid_t pid)
 {
 	struct vm_area_struct *vma;
 	struct task_struct *tsk;
+	struct pid *p;
+	unsigned long start = 0L;
 
 	if (pid <= 0) {
 		prerr("invalid pid %d\n", pid);
 		return 0L;
 	}
 
-	tsk = get_pid_task(find_get_pid(pid), PIDTYPE_PID);
+	p = find_get_pid(pid);
+	if (!p) {
+		prwarn("No such task for pid %d\n", pid);
+		return 0L;
+	}
+
+	tsk = get_pid_task(p, PIDTYPE_PID);
+	put_pid(p);
 	if (!tsk) {
 		prwarn("No such task for pid %d\n", pid);
 		return 0L;
@@ -28,7 +37,7 @@ unsigned long kv_get_elf_vm_start(pid_t pid)
 
 	if (!tsk->mm) {
 		prwarn("No such task for pid (kthread) %d\n", pid);
-		return 0L;
+		goto leave;
 	}
 
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 1, 0)
@@ -38,9 +47,13 @@ unsigned long kv_get_elf_vm_start(pid_t pid)
 #endif
 	if (!vma) {
 		prerr("invalid vma for pid %d\n", pid);
-		return 0L;
+		goto leave;
 	}
 
 	// base address
-	return vma->vm_start;
+	start = vma->vm_start;
+
+leave:
+	put_task_struct(tsk);
+	return start;
 }
