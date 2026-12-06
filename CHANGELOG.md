@@ -9,17 +9,23 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 - Fix `m_bpf` data interception: restore hook evasion against bpf-hookdetect by adding range-based address matching for return addresses in stack traces
 - Fix lazy-init race in `kv_kall_load_addr` with double-checked locking and mutex protection
 - Fix `this_mod->state` being overridden in `do_init_module` by kernel
+- Fix unbalanced `path_put()` in `m_lseek`: only release the path when `fs_kern_path()` filled it
+- Fix PID reference leaks in `kv_hide_task_by_pid()` and `kv_get_elf_vm_start()`
+- Fix `kv_tty_write()` stack VLA: use a heap buffer, clamp the formatted length, and use a mutex since `kernel_write()` can sleep
+- Fix build usage banner to list commands the module actually implements
 
 ### Changed
 - Remove `sys_kill` hook: privilege escalation and proc interface toggle now use proc commands instead of `kill` signals
 - Proc interface now handles `root` command for privilege escalation (replaces `kill -CONT 666`)
 - Proc interface toggle moved to `rm -f <key>` via m_unlinkat magic key check (replaces `kill -CONT 31337`)
+- Ignore `scripts/certs/` and report ISRA clone status in build output
 
 ### Added
 - Stealth: add `mod_tree` hiding
 - Add `Opt_root` proc interface command for privilege escalation
 - Add PRCKEY cryptographic key generation in Makefile for proc interface toggle authentication
 - Improved build output: display build configuration (kernel, architecture, compiler), module information, cryptographic keys, and usage commands in organized format
+- Basic binary message support in the `/proc` UI, with `bin-test` debug command and a native exact-match test
 
 ## v4.0.3
 ### Fixed
