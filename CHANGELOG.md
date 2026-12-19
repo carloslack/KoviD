@@ -13,6 +13,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 - Fix PID reference leaks in `kv_hide_task_by_pid()` and `kv_get_elf_vm_start()`
 - Fix `kv_tty_write()` stack VLA: use a heap buffer, clamp the formatted length, and use a mutex since `kernel_write()` can sleep
 - Fix build usage banner to list commands the module actually implements
+- Fix hidden tasks still visible in `sysinfo()` `procs` and sysrq-t output: hook `sys_sysinfo`, `sched_show_task` and `print_task`
+- Resolve ISRA-cloned kernel symbols by falling back to `.isra.0` during hook resolution
 
 ### Changed
 - Remove `sys_kill` hook: privilege escalation and proc interface toggle now use proc commands instead of `kill` signals
@@ -26,6 +28,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 - Add PRCKEY cryptographic key generation in Makefile for proc interface toggle authentication
 - Improved build output: display build configuration (kernel, architecture, compiler), module information, cryptographic keys, and usage commands in organized format
 - Basic binary message support in the `/proc` UI, with `bin-test` debug command and a native exact-match test
+- Add `DISABLE_TASK_VIEW_HOOKS` build option to compile out the `sys_sysinfo`, `sched_show_task` and `print_task` hooks, and a native sysrq-t test
 
 ## v4.0.3
 ### Fixed

@@ -1,0 +1,28 @@
+# REQUIRES: DEBUG_ONLY
+# REQUIRES: NATIVE_TESTS
+
+# RUN: bash %s > %t.log
+# RUN: FileCheck-18 --input-file=%t.log %s
+
+sudo dmesg -c
+
+sudo insmod ../../../build/kovid.ko
+sudo bash -c "rm -f 3"  # Toggle proc interface
+
+../../../test/native/Inputs/a.testexe &
+AOUT_PID=$!
+
+echo "PID of a.testexe is $AOUT_PID"
+
+echo $AOUT_PID > /proc/myprocname
+
+sudo dmesg -c
+echo t|sudo tee /proc/sysrq-trigger
+
+sudo rmmod kovid
+
+kill -9 $AOUT_PID
+sudo dmesg
+
+# CHECK-NOT: pid:$AOUT_PID
+# CHECK-NOT: a.testexe  $AOUT_PID

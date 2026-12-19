@@ -5,6 +5,10 @@ OBJNAME=kovid
 ifndef DEPLOY
 DEBUG_PR := -DDEBUG_RING_BUFFER
 endif
+
+ifdef DISABLE_TASK_VIEW_HOOKS
+DISABLE_PR := -DDISABLE_TASK_VIEW_HOOKS
+endif
 STRIP=$(shell which strip)
 LD=$(shell which ld)
 AS=$(shell which as)
@@ -33,13 +37,13 @@ ifndef OBFUSCATE
 COMPILER_OPTIONS := -Wall -Wno-vla -DPROCNAME='"$(PROCNAME)"' \
 	-DMODNAME='"kovid"' -DKSOCKET_EMBEDDED ${DEBUG_PR} -DCPUHACK \
 	-DCPUHACK -DPRCTIMEOUT=$(PRCTIMEOUT) -DUUIDGEN=\"$(UUIDGEN)\" \
-	-DJOURNALCTL=\"$(JOURNALCTL)\"
+	-DJOURNALCTL=\"$(JOURNALCTL)\" ${DISABLE_PR}
 else
 CC=gcc-12
 COMPILER_OPTIONS := -Wall -Wno-vla -DPROCNAME='"$(PROCNAME)"' \
 	-DMODNAME='"kovid"' -DKSOCKET_EMBEDDED ${DEBUG_PR} -DCPUHACK \
 	-DCPUHACK -DPRCTIMEOUT=$(PRCTIMEOUT) -DUUIDGEN=\"$(UUIDGEN)\" \
-	-DJOURNALCTL=\"$(JOURNALCTL)\" \
+	-DJOURNALCTL=\"$(JOURNALCTL)\" ${DISABLE_PR} \
     -fno-inline \
 	-fplugin="/usr/local/lib/libKoviDRenameCodeGCCPlugin.so"
 endif

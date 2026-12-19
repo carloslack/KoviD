@@ -97,6 +97,7 @@ Cryptographic Keys (save these!):
 | `TEST_ENV` | _(unset)_ | Fixed keys and `PRCTIMEOUT=120` for the test suite |
 | `PRCTIMEOUT` | `1200` | Seconds before the `/proc` interface removes itself after the last command |
 | `OBFUSCATE` | _(unset)_ | Obfuscation build using `gcc-12` — see [docs/ObfuscateKoviD.md](docs/ObfuscateKoviD.md) |
+| `DISABLE_TASK_VIEW_HOOKS` | _(unset)_ | Compile out the `sys_sysinfo`, `sched_show_task` and `print_task` hooks that hide tasks from `sysinfo` and sysrq-t |
 
 ### Make targets
 

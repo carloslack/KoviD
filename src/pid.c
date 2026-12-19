@@ -326,6 +326,11 @@ bool kv_find_hidden_task(struct task_struct *task)
 	return false;
 }
 
+int kv_hidden_tasks_count(void)
+{
+	return ht_num;
+}
+
 int kv_hide_task_by_pid(pid_t pid, __be32 saddr, bool children)
 {
 	int rc = 0;
