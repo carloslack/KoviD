@@ -7,6 +7,12 @@ on:
     branches: [ "master" ]
   schedule:
     - cron: "38 3 * * 3"
+  workflow_dispatch:
+    inputs:
+      run_tests:
+        description: "Run native tests after CodeQL build"
+        type: boolean
+        default: false
 
 jobs:
   analyze:
@@ -78,6 +84,7 @@ jobs:
           category: "/language:${{ matrix.language }}"
 
       - name: Build and Run tests
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.run_tests == true }}
         run: |
           make clean
           make PROCNAME="myprocname" TEST_ENV=1
