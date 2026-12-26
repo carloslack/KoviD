@@ -48,7 +48,7 @@ COMPILER_OPTIONS := -Wall -Wno-vla -DPROCNAME='"$(PROCNAME)"' \
 	-fplugin="/usr/local/lib/libKoviDRenameCodeGCCPlugin.so"
 endif
 
-EXTRA_CFLAGS := -I$(src)/src -I$(src)/fs ${COMPILER_OPTIONS}
+ccflags-y := -I$(src)/src -I$(src)/fs ${COMPILER_OPTIONS}
 
 SRC := src/${OBJNAME}.c src/pid.c src/fs.c src/sys.c \
 	src/sock.c src/util.c src/vm.c src/crypto.c src/tty.c

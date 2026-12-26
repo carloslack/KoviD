@@ -1,0 +1,90 @@
+# REQUIRES: DEBUG_ONLY
+# REQUIRES: NATIVE_TESTS
+
+# RUN: bash %s > %t.log
+# RUN: FileCheck-18 --input-file=%t.log %s
+
+sudo dmesg -c >/dev/null
+sudo insmod ../../../build/kovid.ko
+sudo bash -c "rm -f 3"  # Toggle proc interface
+
+sudo dmesg -c >/dev/null
+echo list-hidden-files > /proc/myprocname
+HIDDEN_LIST=$(sudo dmesg)
+
+DOT_COUNT=$(printf '%s\n' "$HIDDEN_LIST" | sed -n "s/.*hidden: '\(\.[^']*\)'.*/\1/p" | wc -l)
+NAME1=$(printf '%s\n' "$HIDDEN_LIST" | sed -n "s/.*hidden: '\(\.[^']*\)'.*/\1/p" | sed -n '1p')
+NAME2=$(printf '%s\n' "$HIDDEN_LIST" | sed -n "s/.*hidden: '\(\.[^']*\)'.*/\1/p" | sed -n '2p')
+P1="/tmp/$NAME1"
+P2="/tmp/$NAME2"
+
+echo "hidden temp entries: $DOT_COUNT"
+if [ "$DOT_COUNT" -eq 2 ] && [ -n "$NAME1" ] && [ -n "$NAME2" ]; then
+	echo "tty/ssl hidden names resolved"
+else
+	echo "ERROR: unexpected hidden entries"
+fi
+
+LOAD_CREATED=0
+for p in "$P1" "$P2"; do
+	timeout 0.5 cat "$p" >/dev/null 2>&1
+	rc=$?
+	case "$rc" in
+		0|124) LOAD_CREATED=1 ;;
+	esac
+done
+if [ "$LOAD_CREATED" -eq 0 ]; then
+	echo "tmp files not created at load"
+else
+	echo "ERROR: tmp file created at load"
+fi
+
+TTY_DIR="/tmp/tty-life-$$"
+mkdir -p "$TTY_DIR"
+cp "$(command -v cat)" "$TTY_DIR/ssh"
+( sleep 1.5; printf 'x'; sleep 0.5; printf '\r'; sleep 0.5 ) | \
+	timeout 5 socat - "EXEC:$TTY_DIR/ssh,pty,raw,echo=0" >/dev/null 2>&1 || true
+rm -rf "$TTY_DIR"
+sleep 0.5
+
+TTY_PATH=""
+for p in "$P1" "$P2"; do
+	if timeout 0.5 cat "$p" 2>/dev/null | grep -q "uid\.[0-9][0-9]* x"; then
+		TTY_PATH="$p"
+	fi
+done
+if [ -n "$TTY_PATH" ]; then
+	echo "tty log created on first stroke"
+else
+	echo "ERROR: tty log not created on first stroke"
+	TTY_PATH="$P1"
+fi
+
+if cat "$TTY_PATH" >/dev/null 2>&1; then
+	echo "tty log persists while module loaded"
+else
+	echo "ERROR: tty log removed before unload"
+fi
+
+sudo rmmod kovid
+sleep 1
+
+if [ ! -e "$TTY_PATH" ]; then
+	echo "tty log removed on unload"
+else
+	echo "ERROR: tty log left after unload"
+fi
+
+if sudo dmesg | grep -q "Error removing"; then
+	echo "ERROR: cleanup error logged"
+else
+	echo "no cleanup errors in dmesg"
+fi
+
+# CHECK: hidden temp entries: 2
+# CHECK: tty/ssl hidden names resolved
+# CHECK: tmp files not created at load
+# CHECK: tty log created on first stroke
+# CHECK: tty log persists while module loaded
+# CHECK: tty log removed on unload
+# CHECK: no cleanup errors in dmesg

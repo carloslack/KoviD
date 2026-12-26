@@ -155,15 +155,15 @@ static bool is_sys_parent(unsigned int fd)
 
 	struct fd f = fdget(fd);
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 12, 0)
-       if (!fd_file(f))
+	if (!fd_file(f))
 #else
 	if (!f.file)
 #endif
 		goto out;
 
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 12, 0)
-		fdfile = fd_file(f);
-		dentry = fdfile->f_path.dentry;
+	fdfile = fd_file(f);
+	dentry = fdfile->f_path.dentry;
 #else
 	dentry = f.file->f_path.dentry;
 #endif
@@ -207,7 +207,7 @@ static bool _ftrace_intercept(struct pt_regs *regs)
 {
 	const char __user *arg;
 	struct file *file;
-	struct path file_path = { };
+	struct path file_path = {};
 	bool rc = false;
 
 	int fd = PT_REGS_PARM1(regs);
@@ -404,7 +404,7 @@ static asmlinkage long m_bpf(struct pt_regs *regs)
 
 			if (IS_ERR(map)) {
 				prerr("bpf_map_get: map error for map_type %d\n",
-						attr->map_type);
+				      attr->map_type);
 #if LINUX_VERSION_CODE < KERNEL_VERSION(5, 7, 0)
 				if (file)
 					fput(file);
@@ -450,12 +450,12 @@ static asmlinkage long m_bpf(struct pt_regs *regs)
 			trace_len = bucket->nr * stack_map_data_size(map);
 			memcpy(value, bucket->data, trace_len);
 			memset((char *)value + trace_len, 0,
-					value_size - trace_len);
+			       value_size - trace_len);
 
 			// Now we check if value (stored syscall address)
 			// is one of us. Mask to align to 16-byte boundary.
 			s = _get_sys_addr(*(unsigned long *)value &
-					0xfffffffffffffff0);
+					  0xfffffffffffffff0);
 			if (s != 0UL) {
 				void *v = kmalloc(value_size, GFP_KERNEL);
 				if (v) {
@@ -466,8 +466,7 @@ static asmlinkage long m_bpf(struct pt_regs *regs)
 
 					// Send the zeroed value back to userspace
 					if (copy_to_user((void *)uvalue,
-								(void *)v,
-								value_size))
+							 (void *)v, value_size))
 						ret = -EFAULT;
 
 					kv_mem_free(&v);
@@ -630,7 +629,8 @@ static asmlinkage long m_lseek(struct pt_regs *regs)
 		// fs_kern_path() only populates @path on success, so the
 		// reference must only be dropped when it was acquired.
 		if (fs_kern_path(PROCNAME_FULL, &path)) {
-			if (fs_file_stat(&path, &stat) && stat.ino == this_ino) {
+			if (fs_file_stat(&path, &stat) &&
+			    stat.ino == this_ino) {
 				path_put(&path);
 				fput(file);
 				// No lseek for PROCNAME
@@ -1236,8 +1236,7 @@ static int fh_resolve_hook_address(struct ftrace_hook *hook)
 	if (!hook->address && !hook->syscall) {
 		char isra_name[256];
 
-		snprintf(isra_name, sizeof(isra_name), "%s.isra.0",
-			 hook->name);
+		snprintf(isra_name, sizeof(isra_name), "%s.isra.0", hook->name);
 		hook->address = ksp->k_kallsyms_lookup_name(isra_name);
 	}
 
@@ -1597,10 +1596,6 @@ bool sys_init(void)
 			// Init tty log
 			tty_sys_ctx =
 				kv_tty_open(&tty_sys_ctx, sys_get_ttyfile());
-			if (!tty_sys_ctx.fp) {
-				prerr("sys_init: Failed loading tty file\n");
-				rc = false;
-			}
 		}
 	}
 	return rc;

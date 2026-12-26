@@ -405,6 +405,8 @@ void kv_unhide_task_by_pid_exit_group(pid_t pid)
 		--ht_num;
 #endif
 	}
+
+	fs_file_rm(sys_get_sslfile());
 }
 
 // Main cleanup

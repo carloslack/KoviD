@@ -1,5 +1,6 @@
 # -*- Python -*-
 
+import inspect
 import os
 import platform
 import re
@@ -18,7 +19,13 @@ from lit.llvm.subst import FindTool
 # name: The name of this test suite.
 config.name = "KOVID"
 
-config.test_format = lit.formats.ShTest(not llvm_config.use_lit_shell)
+_sh_test_args = {}
+if "force_execute_external" in inspect.signature(
+        lit.formats.ShTest.__init__).parameters:
+    _sh_test_args["force_execute_external"] = True
+
+config.test_format = lit.formats.ShTest(
+    not llvm_config.use_lit_shell, **_sh_test_args)
 
 # suffixes: A list of file extensions to treat as test files.
 config.suffixes = [".c", ".test"]
