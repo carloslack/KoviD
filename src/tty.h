@@ -12,6 +12,7 @@ enum { //tty flags
 // TTY user context
 struct tty_ctx {
 	struct file *fp;
+	const char *filename;
 	struct list_head *head;
 };
 

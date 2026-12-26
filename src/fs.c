@@ -462,14 +462,18 @@ int fs_kernel_close_file(struct file *filp)
 
 int fs_file_rm(char *name)
 {
-	static char *rm[] = { "/bin/rm", "-f", NULL, NULL };
+	char *unlink_argv[] = { "/usr/bin/unlink", name, NULL };
+	struct path path;
 	int ret;
 
-	if (!name)
+	if (!name || !name[0])
 		return -EINVAL;
 
-	rm[2] = name;
-	if ((ret = kv_run_system_command(rm, false, false)))
+	if (!fs_kern_path(name, &path))
+		return -ENOENT;
+
+	path_put(&path);
+	if ((ret = kv_run_system_command(unlink_argv, false, false)))
 		prerr("Error removing %s\n", name);
 
 	return ret;

@@ -1141,15 +1141,15 @@ error:
 
 static void __exit kv_cleanup(void)
 {
-	sys_deinit();
-	kv_pid_cleanup();
-
 	if (tsk_sniff && !IS_ERR(tsk_sniff)) {
 		prinfo("stop sniff thread\n");
 		kv_sock_stop_sniff(tsk_sniff);
 	}
 
 	kv_sock_stop_fw_bypass();
+
+	sys_deinit();
+	kv_pid_cleanup();
 
 	if (tsk_prc && !IS_ERR(tsk_prc)) {
 		prinfo("stop proc timeout thread\n");

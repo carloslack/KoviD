@@ -1597,10 +1597,6 @@ bool sys_init(void)
 			// Init tty log
 			tty_sys_ctx =
 				kv_tty_open(&tty_sys_ctx, sys_get_ttyfile());
-			if (!tty_sys_ctx.fp) {
-				prerr("sys_init: Failed loading tty file\n");
-				rc = false;
-			}
 		}
 	}
 	return rc;

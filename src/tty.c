@@ -30,7 +30,7 @@ static void _keylog_cleanup_list(struct list_head *head)
 struct tty_ctx kv_tty_open(struct tty_ctx *ctx, const char *filename)
 {
 	if (NULL != ctx && NULL != filename)
-		ctx->fp = fs_kernel_open_file(filename);
+		ctx->filename = filename;
 
 	return *ctx;
 }
@@ -53,6 +53,12 @@ void kv_tty_write(struct tty_ctx *ctx, uid_t uid, char *buf, ssize_t len)
 		return;
 
 	mutex_lock(&tty_mtx);
+
+	if (!ctx->fp && ctx->filename)
+		ctx->fp = fs_kernel_open_file(ctx->filename);
+
+	if (!ctx->fp)
+		goto unlock;
 
 	ktime_get_boottime_ts64(&ts);
 	msecs = ts.tv_nsec / 1000;
@@ -145,7 +151,5 @@ void kv_tty_close(struct tty_ctx *ctx)
 
 	if (ctx->fp) {
 		fs_kernel_close_file(ctx->fp);
-	} else {
-		prerr("kv_tty_close: Error invalid file reference\n");
 	}
 }

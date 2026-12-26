@@ -792,16 +792,25 @@ bool kv_sock_start_fw_bypass(void)
 	return *running;
 }
 
+static void _unhide_kthread(struct task_struct *task)
+{
+	if (task && !IS_ERR(task) && kv_find_hidden_task(task))
+		kv_hide_task_by_pid(task->pid, 0, false);
+}
+
 void kv_sock_stop_sniff(struct task_struct *tsk)
 {
 	if (tsk) {
 		bool *running = _is_task_running();
+		_unhide_kthread(tsk);
 		kthread_stop(tsk);
 		*running = false;
 	}
 
-	if (tsk_iph)
+	if (tsk_iph) {
+		_unhide_kthread(tsk_iph);
 		kthread_stop(tsk_iph);
+	}
 
 	nf_unregister_net_hook(&init_net, &ops);
 
